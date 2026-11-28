@@ -83,7 +83,7 @@ function msUntilNextOpen(
   category: string,
   now: Date,
 ): number | null {
-  if (category?.toUpperCase() === "CRYPTO") return null;
+  if (category?.toUpperCase() === "CRYPTO" || category?.toUpperCase() === "SYNTHETIC") return null;
 
   // Scan minute-by-minute up to 7 days ahead
   for (let m = 1; m <= 10080; m++) {
