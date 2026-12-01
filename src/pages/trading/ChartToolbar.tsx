@@ -252,8 +252,8 @@ export function ChartToolbar({
                       s.name === selectedSymbol && "bg-secondary",
                     )}
                   >
-                    <span className="font-medium">{s.name}</span>
-                    <span className="text-muted-foreground text-xs">{s.category}</span>
+                    <span className="font-medium">{s.displayName || s.name}</span>
+                    <span className="text-muted-foreground text-xs">{s.name}</span>
                   </button>
                 ))}
               </div>

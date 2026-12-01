@@ -37,8 +37,8 @@ export function buildSymbolsUrl(base: string): string {
   return `${normalizeBase(base)}/symbols`;
 }
 
-export function buildWsUrl(wsBase: string): string {
-  return `${normalizeBase(wsBase).replace(/^http/, "ws")}/ws/market`;
+export function buildPriceWsUrl(wsBase: string, symbol: string): string {
+  return `${normalizeBase(wsBase).replace(/^http/, "ws")}/ws/prices/${encodeURIComponent(symbol)}`;
 }
 
 export function createDerivFastApiMarketData(options: DerivFastApiOptions = {}): MarketDataSource {
@@ -55,7 +55,7 @@ export function createDerivFastApiMarketData(options: DerivFastApiOptions = {}):
   let reconnectAttempt = 0;
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   let closedByUs = false;
-  let subscribed: string[] = [];
+  let currentSymbol: string | null = null;
 
   const setState = (next: ConnectionState) => {
     if (state === next) return;
@@ -72,15 +72,15 @@ export function createDerivFastApiMarketData(options: DerivFastApiOptions = {}):
   };
 
   const open = () => {
+    if (!currentSymbol) return;
     if (socket && (socket.readyState === 0 || socket.readyState === 1)) return;
     closedByUs = false;
     setState(reconnectAttempt === 0 ? "connecting" : "reconnecting");
-    const url = buildWsUrl(wsBase);
+    const url = buildPriceWsUrl(wsBase, currentSymbol);
     socket = new SocketImpl(url);
     socket.onopen = () => {
       reconnectAttempt = 0;
       setState("connected");
-      if (subscribed.length) socket?.send(JSON.stringify({ subscribe: subscribed }));
     };
     socket.onmessage = (message: MessageEvent) => {
       try {
@@ -97,6 +97,15 @@ export function createDerivFastApiMarketData(options: DerivFastApiOptions = {}):
       reconnectTimer = setTimeout(open, delay);
     };
     socket.onerror = () => { /* onclose handles */ };
+  };
+
+  const closeSocket = () => {
+    closedByUs = true;
+    if (reconnectTimer) clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+    socket?.close();
+    socket = null;
+    setState("disconnected");
   };
 
   return {
@@ -127,14 +136,7 @@ export function createDerivFastApiMarketData(options: DerivFastApiOptions = {}):
       return () => { handlers.delete(handler); };
     },
     connect: () => open(),
-    disconnect: () => {
-      closedByUs = true;
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      reconnectTimer = null;
-      socket?.close();
-      socket = null;
-      setState("disconnected");
-    },
+    disconnect: () => closeSocket(),
     getConnectionState: () => state,
     onConnectionChange: (listener) => {
       stateListeners.add(listener);
@@ -142,10 +144,13 @@ export function createDerivFastApiMarketData(options: DerivFastApiOptions = {}):
       return () => { stateListeners.delete(listener); };
     },
     setSymbolInterest: (symbols: string[]) => {
-      subscribed = symbols;
-      if (socket && socket.readyState === 1) {
-        socket.send(JSON.stringify({ subscribe: symbols }));
-      }
+      const sym = symbols[0];
+      if (!sym) return;
+      if (sym === currentSymbol) return;
+      currentSymbol = sym;
+      closeSocket();
+      reconnectAttempt = 0;
+      setTimeout(open, 50);
     },
   };
 }

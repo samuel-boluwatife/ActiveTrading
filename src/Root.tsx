@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { createDemoAdapter } from "./adapter/demo.ts";
 import { ActiveTradingProvider } from "./adapter/provider.tsx";
 import type { ActiveTradingAdapter } from "./adapter/types.ts";
 import { Terminal } from "./terminal/Terminal.tsx";
@@ -18,11 +17,10 @@ import { Terminal } from "./terminal/Terminal.tsx";
 
 const wantsBinance = import.meta.env.VITE_ADAPTER === "binance";
 const wantsDeriv = import.meta.env.VITE_ADAPTER === "deriv";
-const wantsDerivFastApi = import.meta.env.VITE_ADAPTER === "deriv-fastapi";
 
 export function Root() {
   const [adapter, setAdapter] = useState<ActiveTradingAdapter | null>(() =>
-    wantsBinance || wantsDeriv || wantsDerivFastApi ? null : createDemoAdapter(),
+    wantsBinance || wantsDeriv ? null : null,
   );
 
   useEffect(() => {
@@ -31,8 +29,7 @@ export function Root() {
         .then(({ createBinancePaperAdapter }) => createBinancePaperAdapter())
         .then(setAdapter)
         .catch((err: unknown) => {
-          console.error("[activetrading] failed to load the Binance adapter; using the demo", err);
-          setAdapter(createDemoAdapter());
+          console.error("[activetrading] failed to load the Binance adapter", err);
         });
       return;
     }
@@ -41,20 +38,17 @@ export function Root() {
         .then(({ createDerivPaperAdapter }) => createDerivPaperAdapter())
         .then(setAdapter)
         .catch((err: unknown) => {
-          console.error("[activetrading] failed to load the Deriv adapter; using the demo", err);
-          setAdapter(createDemoAdapter());
+          console.error("[activetrading] failed to load the Deriv adapter", err);
         });
       return;
     }
-    if (wantsDerivFastApi) {
-      import("../examples/deriv-fastapi-adapter/deriv-fastapi-adapter.ts")
-        .then(({ createDerivFastApiPaperAdapter }) => createDerivFastApiPaperAdapter())
-        .then(setAdapter)
-        .catch((err: unknown) => {
-          console.error("[activetrading] failed to load the Deriv FastAPI adapter; using the demo", err);
-          setAdapter(createDemoAdapter());
-        });
-    }
+    // Default: deriv-fastapi
+    import("../examples/deriv-fastapi-adapter/deriv-fastapi-adapter.ts")
+      .then(({ createDerivFastApiPaperAdapter }) => createDerivFastApiPaperAdapter())
+      .then(setAdapter)
+      .catch((err: unknown) => {
+        console.error("[activetrading] failed to load the Deriv FastAPI adapter", err);
+      });
   }, []);
 
   if (!adapter) return null;

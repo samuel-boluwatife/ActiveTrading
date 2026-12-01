@@ -34,23 +34,3 @@ class Quote(BaseModel):
     bid: float
     ask: float
     timestamp: int
-
-
-class TickEvent(BaseModel):
-    type: str = "tick"
-    symbol: str
-    bid: float
-    ask: float
-    timestamp: Optional[int] = None
-
-
-class CandleEvent(BaseModel):
-    type: str = "candle"
-    symbol: str
-    timeframe: str
-    open: float
-    high: float
-    low: float
-    close: float
-    volume: float
-    timestamp: int

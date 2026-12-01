@@ -165,6 +165,13 @@ function toTimestamp(value: number | string | undefined): number {
 }
 
 export function MarketDataBridge() {
+  const selectedSymbol = useTradingStore((s) => s.selectedSymbol);
+
+  // Tell the adapter which symbol is on screen so it can (re)connect its
+  // live feed (deriv-fastapi uses per-symbol streams).
+  useEffect(() => {
+    wsClient.setSymbolInterest?.([selectedSymbol]);
+  }, [selectedSymbol]);
   const updateTick = useTradingStore((s) => s.updateTick);
   const updateLiveTick = useTradingStore((s) => s.updateLiveTick);
   const updateCandleFromWs = useTradingStore((s) => s.updateCandleFromWs);

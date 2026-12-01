@@ -210,7 +210,7 @@ export function OrderPanel({
             <Zap className="h-2.5 w-2.5" />
             1-Click
           </button>
-          <span className="text-xs font-semibold">{symbol}</span>
+          <span className="text-xs font-semibold">{(symbolInfo?.displayName as string) || symbol}</span>
         </div>
       </div>
 

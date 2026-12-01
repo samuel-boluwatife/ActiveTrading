@@ -3,7 +3,11 @@ import json
 import os
 from typing import List, Set
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Query
+from pathlib import Path
+from dotenv import load_dotenv
+load_dotenv(Path(__file__).resolve().parent / ".env")
+
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from models import Candle, Symbol
@@ -11,7 +15,7 @@ from deriv_client import DerivClient, SYMBOL_MAP, GRANULARITY
 
 app = FastAPI(title="Deriv Proxy")
 
-origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
+origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -102,6 +106,37 @@ async def api_price(symbol: str):
 async def api_candles(symbol: str, timeframe: int = 60, count: int = 50):
     rows = await _deriv.get_candles(symbol, _tf_from_seconds(timeframe), count, None, None)
     return {"symbol": symbol, "candles": rows}
+
+
+@app.websocket("/ws/prices/{symbol}")
+async def price_stream(ws: WebSocket, symbol: str):
+    await ws.accept()
+    reconnect_attempt = 0
+    try:
+        while True:
+            try:
+                async for tick in _deriv.stream_ticks(symbol):
+                    try:
+                        await ws.send_json({
+                            "type": "tick",
+                            "symbol": symbol,
+                            "bid": tick["bid"],
+                            "ask": tick["ask"],
+                            "timestamp": tick["epoch"] * 1000,
+                        })
+                    except Exception:
+                        return
+                    reconnect_attempt = 0
+                await asyncio.sleep(1)
+            except Exception:
+                delay = min(2 ** reconnect_attempt, 10)
+                reconnect_attempt += 1
+                await asyncio.sleep(delay)
+    finally:
+        try:
+            await ws.close()
+        except Exception:
+            pass
 
 
 @app.websocket("/ws/market")

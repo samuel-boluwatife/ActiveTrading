@@ -387,7 +387,13 @@ export const useTradingStore = create<TradingState>((set, get) => ({
 
   loadSymbols: async () => {
     const symbols = await api.getSymbols();
-    set({ symbols });
+    set((s) => {
+      const exists = symbols.some((sym) => sym.name === s.selectedSymbol);
+      return {
+        symbols,
+        selectedSymbol: exists || symbols.length === 0 ? s.selectedSymbol : (symbols[0]?.name ?? s.selectedSymbol),
+      };
+    });
   },
 
   updateTick: (symbolName, bid, ask, timestamp) => {

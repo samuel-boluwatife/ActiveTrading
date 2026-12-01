@@ -171,8 +171,8 @@ export function WatchlistPanel({
                 <Star className="h-3 w-3" fill={isFav ? "currentColor" : "none"} />
               </button>
               <button onClick={() => onSelect(s.name)} className="text-left flex-1 min-w-0">
-                <div className="font-semibold">{s.name}</div>
-                <div className="text-[10px] text-muted-foreground">{s.category}</div>
+                 <div className="font-semibold">{s.displayName || s.name}</div>
+                 <div className="text-[10px] text-muted-foreground">{s.name} · {s.category}</div>
               </button>
               {t ? (
                 <div className="flex items-center gap-1">
